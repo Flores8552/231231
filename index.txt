@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SDGs性別平權</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: "微軟正黑體", sans-serif;
+      background: url('house.png') no-repeat center center fixed;
+      background-size: cover;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background-color: rgba(255, 255, 255, 0.8);
+      padding: 10px 20px;
+      position: fixed;
+      width: 100%;
+      top: 0;
+      left: 0;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+      font-size: 20px;
+      margin: 0;
+      color: #333;
+    }
+
+    #score {
+      font-weight: bold;
+      color: #d63384;
+    }
+
+    .village {
+      margin-top: 80px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 40px;
+      padding: 40px;
+    }
+
+    .hut {
+      width: 100px;
+      height: 100px;
+      background: url('https://i.imgur.com/nAdgN8E.png') no-repeat center/contain;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    .hut.completed {
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .hut:hover {
+      transform: scale(1.1);
+    }
+
+    /* 題目視窗 */
+    .modal {
+      display: none;
+      position: fixed;
+      z-index: 10;
+      left: 0;
+      top: 0;
+      width: 100%;
+      height: 100%;
+      background-color: rgba(0,0,0,0.6);
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal-content {
+      background-color: #fff;
+      padding: 20px;
+      border-radius: 10px;
+      width: 80%;
+      max-width: 400px;
+      text-align: center;
+      box-shadow: 0 0 10px rgba(0,0,0,0.3);
+      animation: fadeIn 0.3s ease-in;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: scale(0.9); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    button {
+      background-color: #d63384;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 20px;
+      cursor: pointer;
+      margin-top: 10px;
+      font-size: 16px;
+    }
+
+    button:hover {
+      background-color: #a61e5a;
+    }
+
+    .end-screen {
+      display: none;
+      text-align: center;
+      padding: 40px;
+      background-color: rgba(255, 255, 255, 0.9);
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      border-radius: 12px;
+      box-shadow: 0 0 20px rgba(0,0,0,0.3);
+      z-index: 20;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>SDGs性別平權</h1>
+    <div id="score">答對題數：0/10</div>
+  </header>
+
+  <div class="village" id="village"></div>
+
+  <div class="modal" id="quizModal">
+    <div class="modal-content">
+      <h3 id="questionText"></h3>
+      <div id="options"></div>
+      <button id="closeModal" style="display:none;">關閉</button>
+    </div>
+  </div>
+
+  <div class="end-screen" id="endScreen">
+    <h2 id="endMessage"></h2>
+    <button id="restartBtn" style="display:none;">重新挑戰</button>
+    <button id="nextBtn" style="display:none;" onclick="location.href='level2.html'">前往下一關</button>
+  </div>
+
+  <script>
+    const village = document.getElementById('village');
+    const quizModal = document.getElementById('quizModal');
+    const questionText = document.getElementById('questionText');
+    const optionsDiv = document.getElementById('options');
+    const scoreDisplay = document.getElementById('score');
+    const endScreen = document.getElementById('endScreen');
+    const endMessage = document.getElementById('endMessage');
+    const restartBtn = document.getElementById('restartBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const closeModal = document.getElementById('closeModal');
+
+    const questions = [
+      { q: "性別平等是聯合國SDGs第幾項目標？", o: ["第1項", "第3項", "第5項", "第7項"], a: 2 },
+      { q: "以下哪一項屬於性別歧視的例子？", o: ["女生不能當工程師", "男生煮飯", "女生當醫生", "男生帶小孩"], a: 0 },
+      { q: "推動性別平權的目的為何？", o: ["提升某一性別權利", "使所有人享有平等機會", "消除所有差異", "只幫助女性"], a: 1 },
+      { q: "哪個行為符合性別平權的精神？", o: ["限制女生參加運動", "依能力分配職位", "禁止男性請育嬰假", "只讓女生讀書"], a: 1 },
+      { q: "性別平權中提倡的觀念是？", o: ["男女應有相同機會", "女性應優於男性", "男性應主導家庭", "不需討論性別議題"], a: 0 },
+      { q: "SDGs第5項目標主要聚焦在哪？", o: ["性別平等", "環境保護", "減少貧窮", "產業創新"], a: 0 },
+      { q: "哪個是性別刻板印象？", o: ["女生愛漂亮", "男生勇敢", "男生不哭", "以上皆是"], a: 3 },
+      { q: "下列哪個政策有助於性別平權？", o: ["男性育嬰假制度", "限制女性工作時間", "禁止男性當護士", "減少女學生受教育機會"], a: 0 },
+      { q: "家庭中誰應該做家事？", o: ["只有媽媽", "只有爸爸", "全家共同分擔", "孩子不需要做"], a: 2 },
+      { q: "以下哪個行為最違反性別平權？", o: ["根據性別拒絕錄用", "依能力聘用", "讓男女都參與決策", "提供平等薪資"], a: 0 },
+    ];
+
+    let correctCount = 0;
+    let answeredCount = 0;
+
+    // 建立10間茅草屋
+    questions.forEach((_, index) => {
+      const hut = document.createElement('div');
+      hut.classList.add('hut');
+      hut.dataset.index = index;
+      hut.addEventListener('click', () => openQuestion(index, hut));
+      village.appendChild(hut);
+    });
+
+    function openQuestion(index, hut) {
+      const q = questions[index];
+      questionText.textContent = q.q;
+      optionsDiv.innerHTML = '';
+      closeModal.style.display = 'none';
+      quizModal.style.display = 'flex';
+
+      q.o.forEach((opt, i) => {
+        const btn = document.createElement('button');
+        btn.textContent = opt;
+        btn.onclick = () => {
+          if (i === q.a) {
+            alert('答對了！');
+            correctCount++;
+          } else {
+            alert('答錯了！');
+          }
+          hut.classList.add('completed');
+          quizModal.style.display = 'none';
+          answeredCount++;
+          scoreDisplay.textContent = `答對題數：${correctCount}/10`;
+          checkEnd();
+        };
+        optionsDiv.appendChild(btn);
+      });
+    }
+
+    function checkEnd() {
+      if (answeredCount === 10) {
+        endScreen.style.display = 'block';
+        if (correctCount >= 8) {
+          endMessage.textContent = `🎉 恭喜你通過第一關！答對 ${correctCount}/10 題！`;
+          nextBtn.style.display = 'inline-block';
+        } else {
+          endMessage.textContent = `😢 答對 ${correctCount}/10 題，請重新挑戰！`;
+          restartBtn.style.display = 'inline-block';
+        }
+      }
+    }
+
+    restartBtn.onclick = () => location.reload();
+  </script>
+</body>
+</html>
